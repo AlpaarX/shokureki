@@ -1,79 +1,94 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
-import { Eye } from "lucide-react";
+import useLanguage from "../../hooks/useLanguage";
+import { Download, Eye } from "lucide-react";
 
-const A4_RATIO = 297 / 210;
+const PAPER_WIDTH = 794;
+const PAPER_HEIGHT = PAPER_WIDTH * 297 / 210;
+const PAPER_PADDING = 48;
+const CONTENT_HEIGHT = PAPER_HEIGHT - 2 * PAPER_PADDING;
 
-export default function A4Preview({ className = "", contentClassName, html, label = false, pageClassName = "" }) {
-  const measurePageRef = useRef(null);
-  const measureContentRef = useRef(null);
-  const [pagination, setPagination] = useState({ contentHeight: 0, pageCount: 1 });
+export default function A4Preview({ contentClassName, documentLanguage, html, onExport }) {
+  const { text } = useLanguage();
+  const frameRef = useRef(null);
+  const measureRef = useRef(null);
+  const [scale, setScale] = useState(0);
+  const [pageCount, setPageCount] = useState(1);
 
   useLayoutEffect(() => {
-    const page = measurePageRef.current;
-    const content = measureContentRef.current;
-    if (!page || !content) return undefined;
+    const frame = frameRef.current;
+    const measure = measureRef.current;
+    const observeSize = new ResizeObserver((entries) => {
+      for (const { target, contentRect } of entries) {
+        if (target === frame && contentRect.width && contentRect.height) {
+          setScale(Math.min(contentRect.width / PAPER_WIDTH, contentRect.height / PAPER_HEIGHT, 1));
+        }
+        if (target === measure && frame.clientWidth) {
+          setPageCount(Math.max(1, Math.ceil(contentRect.height / CONTENT_HEIGHT)));
+        }
+      }
+    });
 
-    const updatePagination = () => {
-      const pageWidth = page.clientWidth;
-      if (!pageWidth) return;
-
-      const styles = window.getComputedStyle(page);
-      const verticalPadding = parseFloat(styles.paddingTop) + parseFloat(styles.paddingBottom);
-      const contentHeight = Math.max(1, pageWidth * A4_RATIO - verticalPadding);
-      const pageCount = Math.max(1, Math.ceil((content.scrollHeight - 0.5) / contentHeight));
-
-      setPagination((current) => (
-        current.pageCount === pageCount && Math.abs(current.contentHeight - contentHeight) < 0.5
-          ? current
-          : { contentHeight, pageCount }
-      ));
-    };
-
-    updatePagination();
-    const observer = new ResizeObserver(updatePagination);
-    observer.observe(page);
-    observer.observe(content);
-    window.addEventListener("resize", updatePagination);
-
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", updatePagination);
-    };
-  }, [className, html]);
+    observeSize.observe(frame);
+    observeSize.observe(measure);
+    return () => observeSize.disconnect();
+  }, []);
 
   return (
-    <div className={`${className} a4-preview-stage`}>
-      {label && (
-        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-[#747a76]">
-          <Eye size={14} /> A4 preview
-        </div>
-      )}
-      <article
-        className={`a4-preview-page a4-preview-measure ${pageClassName}`}
-        ref={measurePageRef}
-        aria-hidden="true"
-      >
-        <div ref={measureContentRef} className={contentClassName} dangerouslySetInnerHTML={{ __html: html }} />
-      </article>
-      {Array.from({ length: pagination.pageCount }, (_, pageIndex) => (
-        <article className={`a4-preview-page a4-preview-page--paginated ${pageClassName}`} key={pageIndex}>
+    <section className="preview-pane" aria-label={text.documentPreview}>
+      <div className="pane-heading">
+        <h2><Eye size={16} aria-hidden="true" /> {text.preview}</h2>
+        <span className="paper-size">A4</span>
+      </div>
+      <div className="preview-stage">
+        <div className="a4-preview-measure" aria-hidden="true" lang={documentLanguage}>
           <div
-            className="a4-preview-content-viewport"
-            style={pagination.contentHeight ? { height: `${pagination.contentHeight}px` } : undefined}
-          >
+            ref={measureRef}
+            className={contentClassName}
+            style={{ width: PAPER_WIDTH - 2 * PAPER_PADDING }}
+            dangerouslySetInnerHTML={{ __html: html }}
+          />
+        </div>
+        <div
+          className="preview-frame"
+          ref={frameRef}
+          role="region"
+          aria-label={text.previewPages}
+          tabIndex={pageCount > 1 ? 0 : undefined}
+        >
+          {scale > 0 && Array.from({ length: pageCount }, (_, pageIndex) => (
             <div
-              className={contentClassName}
-              style={{ transform: `translateY(-${pageIndex * pagination.contentHeight}px)` }}
-              dangerouslySetInnerHTML={{ __html: html }}
-            />
-          </div>
-          {pagination.pageCount > 1 && (
-            <span className="a4-preview-page-number" aria-hidden="true">
-              {pageIndex + 1} / {pagination.pageCount}
-            </span>
-          )}
-        </article>
-      ))}
-    </div>
+              className="paper-footprint"
+              key={pageIndex}
+              style={{ width: PAPER_WIDTH * scale, height: PAPER_HEIGHT * scale }}
+            >
+              <article
+                className="a4-preview-page"
+                lang={documentLanguage}
+                aria-hidden={pageIndex > 0 || undefined}
+                style={{
+                  width: PAPER_WIDTH,
+                  height: PAPER_HEIGHT,
+                  padding: PAPER_PADDING,
+                  transform: `scale(${scale})`,
+                }}
+              >
+                <div className="a4-preview-content-viewport" style={{ height: CONTENT_HEIGHT }}>
+                  <div
+                    className={contentClassName}
+                    style={{ transform: `translateY(-${pageIndex * CONTENT_HEIGHT}px)` }}
+                    dangerouslySetInnerHTML={{ __html: html }}
+                  />
+                </div>
+              </article>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="preview-footer">
+        <button className="export-button" type="button" onClick={onExport}>
+          <Download size={16} aria-hidden="true" /> {text.exportPdf}
+        </button>
+      </div>
+    </section>
   );
 }

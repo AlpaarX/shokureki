@@ -2,251 +2,6 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @layer base {
-  :root {
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", Inter, "Segoe UI", sans-serif;
-    color: #17201d;
-    background: #eef2f0;
-    font-synthesis: none;
-  }
-
-  :root[data-theme="dark"] {
-    color: #edf3ef;
-    background: #101411;
-  }
-
-  html {
-    scroll-behavior: smooth;
-  }
-
-  body {
-    min-width: 320px;
-    min-height: 100vh;
-    margin: 0;
-    background: #eef2f0;
-    -webkit-font-smoothing: antialiased;
-    -webkit-tap-highlight-color: transparent;
-  }
-
-  [data-theme="dark"] body,
-  [data-theme="dark"] #root,
-  [data-theme="dark"] .app-shell {
-    background: #101411;
-  }
-
-  .document-type-tabs,
-  .document-version-tabs {
-    overflow-y: hidden;
-    overscroll-behavior-x: contain;
-    scrollbar-width: thin;
-  }
-
-  .document-type-tabs::-webkit-scrollbar,
-  .document-version-tabs::-webkit-scrollbar {
-    height: 5px;
-    width: 0;
-  }
-
-  .document-type-tabs::-webkit-scrollbar-thumb,
-  .document-version-tabs::-webkit-scrollbar-thumb {
-    border-radius: 999px;
-    background: #b8bcb8;
-  }
-
-  [data-theme="dark"] .document-type-tabs::-webkit-scrollbar-thumb,
-  [data-theme="dark"] .document-version-tabs::-webkit-scrollbar-thumb {
-    background: #4b5a52;
-  }
-
-  button,
-  input,
-  select,
-  textarea {
-    font: inherit;
-  }
-
-  button {
-    cursor: pointer;
-    touch-action: manipulation;
-  }
-
-  @media (max-width: 768px) {
-    html,
-    body,
-    #root {
-      width: 100%;
-      max-width: 100%;
-      overflow-x: clip;
-    }
-
-    .app-shell {
-      min-height: 100dvh;
-      background:
-        radial-gradient(circle at 85% 2%, rgb(190 225 210 / 34%), transparent 28rem),
-        #eef2f0;
-    }
-
-    main {
-      width: 100%;
-      max-width: 100%;
-      min-width: 0;
-      padding-bottom: calc(54px + env(safe-area-inset-bottom));
-    }
-
-    input,
-    select,
-    textarea {
-      font-size: 16px !important;
-    }
-
-    .interview-prep {
-      width: 100%;
-      max-width: 100%;
-      min-width: 0;
-    }
-
-    .interview-prep > aside > .mt-5 {
-      display: flex;
-      gap: 8px;
-      overflow-x: auto;
-      overscroll-behavior-x: contain;
-      scrollbar-width: none;
-    }
-
-    .interview-prep > aside > .mt-5::-webkit-scrollbar {
-      display: none;
-    }
-
-    .interview-prep > aside > .mt-5 > button {
-      width: 150px;
-      min-width: 150px;
-      border-radius: 16px;
-    }
-
-    .a4-preview-stage {
-      width: 100%;
-      min-width: 0;
-      max-width: 100%;
-      overflow: hidden;
-    }
-
-    .a4-preview-page {
-      width: 100% !important;
-      min-width: 0 !important;
-      max-width: 100% !important;
-      min-height: 0;
-      aspect-ratio: 210 / 297;
-      padding: clamp(16px, 5vw, 28px) !important;
-      overflow: hidden !important;
-      zoom: 1 !important;
-    }
-
-    .a4-preview-page *,
-    .cv-preview,
-    .rirekisho-preview,
-    .shokumu-preview {
-      min-width: 0;
-      max-width: 100%;
-      overflow-wrap: anywhere;
-    }
-
-    .a4-preview-page table {
-      width: 100%;
-      table-layout: fixed;
-    }
-
-  }
-
-  [data-theme="dark"] .app-shell {
-    background: #101411;
-  }
-
-  .range-thumb::-webkit-slider-runnable-track {
-    background: transparent;
-  }
-
-  .range-thumb::-moz-range-track {
-    background: transparent;
-  }
-
-  .range-thumb::-webkit-slider-thumb {
-    pointer-events: auto;
-    width: 18px;
-    height: 18px;
-    border: 2px solid #fff;
-    border-radius: 999px;
-    appearance: none;
-    background: #1e554a;
-    box-shadow: 0 1px 5px rgb(23 32 29 / 22%);
-  }
-
-  .range-thumb::-moz-range-thumb {
-    pointer-events: auto;
-    width: 18px;
-    height: 18px;
-    border: 2px solid #fff;
-    border-radius: 999px;
-    background: #1e554a;
-    box-shadow: 0 1px 5px rgb(23 32 29 / 22%);
-  }
-
-  .a4-preview-stage {
-    position: relative;
-    display: grid;
-    gap: 12px;
-    min-width: 0;
-    overflow: auto;
-    border: 1px solid #d8d7d0;
-    border-radius: 6px;
-    padding: 12px;
-    background: #e9e7e1;
-  }
-
-  .a4-preview-page {
-    width: min(100%, 794px);
-    min-width: 560px;
-    aspect-ratio: 210 / 297;
-    margin: 0 auto;
-    overflow: auto;
-    border: 1px solid #cfcec7;
-    padding: clamp(28px, 4vw, 48px);
-    background: #fff;
-    box-shadow: 0 3px 14px rgb(23 32 29 / 12%);
-  }
-
-  .a4-preview-measure {
-    position: absolute;
-    left: 0;
-    visibility: hidden;
-    height: auto !important;
-    min-height: 0 !important;
-    aspect-ratio: auto !important;
-    overflow: visible !important;
-    pointer-events: none;
-  }
-
-  .a4-preview-page--paginated {
-    position: relative;
-    overflow: hidden;
-  }
-
-  .a4-preview-content-viewport {
-    height: 100%;
-    overflow: hidden;
-  }
-
-  .a4-preview-page-number {
-    position: absolute;
-    right: 12px;
-    bottom: 8px;
-    border-radius: 999px;
-    padding: 2px 7px;
-    color: #68706b;
-    background: rgb(255 255 255 / 88%);
-    font-size: 10px;
-    font-weight: 700;
-    line-height: 1.4;
-  }
-
   .stanford-cv {
     color: #111;
     font-family: Arial, Helvetica, sans-serif;
@@ -319,17 +74,6 @@
     display: list-item;
   }
 
-  @media (max-width: 560px) {
-    .stanford-cv .cv-contact {
-      white-space: normal;
-    }
-
-    .stanford-cv h3,
-    .stanford-cv .cv-entry-meta {
-      align-items: flex-start;
-    }
-  }
-
   .cv-preview:not(.stanford-cv) h1 {
     margin: 0 0 18px;
     font-size: 28px;
@@ -339,7 +83,7 @@
 
   .cv-preview:not(.stanford-cv) h2 {
     margin: 24px 0 8px;
-    border-bottom: 1px solid #d8d7d0;
+    border-bottom: 1px solid #d7d7d7;
     padding-bottom: 4px;
     font-size: 17px;
     font-weight: 800;
@@ -400,7 +144,7 @@
 
   .shokumu-preview .shokumu-career-table th {
     width: 116px;
-    background: #f4f2ed;
+    background: #f3f3f3;
     text-align: center;
   }
 
@@ -409,7 +153,7 @@
   }
 
   .rirekisho-preview {
-    color: #17201d;
+    color: #1f1f1f;
     font-family: "Yu Gothic", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
     font-size: 12px;
     line-height: 1.45;
@@ -473,7 +217,7 @@
   }
 
   .rirekisho-preview th {
-    background: #f4f2ed;
+    background: #f3f3f3;
     text-align: center;
     font-weight: 800;
   }

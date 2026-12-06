@@ -1,28 +1,22 @@
 import React from "react";
-import { Printer } from "lucide-react";
+import useLanguage from "../../hooks/useLanguage";
+import { PencilLine } from "lucide-react";
 
-export default function DocumentEditorHeader({ icon, title, isTemplate, label, onPrint, onTitleChange }) {
+export default function DocumentEditorHeader({ title, isTemplate, onTitleChange, Icon }) {
+  const { text } = useLanguage();
+
   return (
-    <div className="mb-3 flex items-center gap-2">
-      <span className="grid h-9 w-9 place-items-center rounded-md bg-[#e7eee8] text-[#1e554a] dark:bg-[#20332a] dark:text-[#a8d9c6]">
-        {icon}
-      </span>
-      <input
-        className={`min-w-0 flex-1 bg-transparent text-base font-bold outline-none ${isTemplate ? "cursor-default" : "focus:rounded focus:ring-2 focus:ring-[#1e554a]/20"}`}
-        value={title}
-        onChange={(event) => {
-          if (!isTemplate) onTitleChange(event.target.value);
-        }}
-        readOnly={isTemplate}
-        aria-label={`${label} version name`}
-      />
-      <button
-        className="ml-auto flex h-9 flex-none items-center gap-2 rounded-md border border-[#d5d4ce] bg-[#faf9f5] px-3 text-sm font-semibold text-[#555c57] dark:border-[#39453f] dark:bg-[#111713] dark:text-[#bdc8c1]"
-        type="button"
-        onClick={onPrint}
-      >
-        <Printer size={16} /> PDF
-      </button>
+    <div className="pane-heading editor-heading">
+      <h2><Icon size={16} aria-hidden="true" /> {text.editor}</h2>
+      <label className="editor-title">
+        <input
+          value={title}
+          onChange={(event) => onTitleChange(event.target.value)}
+          readOnly={isTemplate}
+          aria-label={text.versionName}
+        />
+        {!isTemplate && <PencilLine size={13} aria-hidden="true" />}
+      </label>
     </div>
   );
 }

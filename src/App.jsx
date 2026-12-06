@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
-import Header from "./components/Header";
 import DocumentsView from "./components/documents/DocumentsView";
 import useTheme from "./hooks/useTheme";
+import { LanguageProvider } from "./i18n";
 
 const STORAGE_KEY = "shokureki.documents.v1";
 const DOCUMENT_TABS = ["cv", "rirekisho", "shokumu"];
@@ -31,7 +31,6 @@ function loadDocuments() {
 export default function App() {
   const [documents, setDocuments] = useState(loadDocuments);
   const [documentTab, setDocumentTab] = useState(documentTabFromLocation);
-  const [mobileViewMode, setMobileViewMode] = useState("edit");
   const [theme, setTheme] = useTheme();
 
   useEffect(() => {
@@ -60,22 +59,15 @@ export default function App() {
   };
 
   return (
-    <main className="app-shell min-h-screen">
-      <Header
-        mobileViewMode={mobileViewMode}
-        onMobileViewModeChange={setMobileViewMode}
-        onThemeChange={setTheme}
-        theme={theme}
-      />
+    <LanguageProvider>
       <DocumentsView
         documents={documents}
         documentTab={documentTab}
-        mobileViewMode={mobileViewMode}
         onDocumentTabChange={selectDocumentTab}
         onDocumentsChange={setDocuments}
         onThemeChange={setTheme}
         theme={theme}
       />
-    </main>
+    </LanguageProvider>
   );
 }

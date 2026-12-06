@@ -1,6 +1,10 @@
 import React, { useEffect, useMemo, useState } from "react";
-import DocumentNavigation from "../DocumentNavigation";
-import ThemeToggle from "../ThemeToggle";
+import { Eye, HardDrive, PencilLine } from "lucide-react";
+import DocumentNavigation, { documentTypes } from "../DocumentNavigation";
+import Header from "../Header";
+import useLanguage from "../../hooks/useLanguage";
+import A4Preview from "./A4Preview";
+import DocumentEditorHeader from "./DocumentEditorHeader";
 import { generateEnglishCv, generateRirekishoData, generateShokumuKeirekishoData } from "../../utils/documents";
 import { defaultCandidateText } from "../../utils/defaults";
 import CvDocument from "./CvDocument";
@@ -309,9 +313,11 @@ function printDocument(title, bodyHtml, extraStyle = "") {
     <html>
       <head>
         <meta charset="utf-8">
+        <meta name="color-scheme" content="light">
         <title>${escapeHtml(title)}</title>
         <style>
           @page { size: A4; margin: 0; }
+          html { background: #fff; color-scheme: light; }
           * { box-sizing: border-box; }
           body { position: relative; margin: 0; padding: 16mm; color: #17201d; background: #fff; font: 14px/1.6 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
           h1 { margin: 0 0 18px; font-size: 28px; line-height: 1.2; }
@@ -362,15 +368,15 @@ function printDocument(title, bodyHtml, extraStyle = "") {
           .rirekisho-notes-table th { text-align: left; }
           .rirekisho-notes-table td { height: 86px; vertical-align: top; }
           .rirekisho-appeal { line-height: 1.5; }
+          .print-pages { display: none; position: absolute; top: 0; left: 0; width: 100%; overflow: hidden; pointer-events: none; }
+          body.has-page-count .print-pages { display: block; }
           .print-page-count {
-            display: none;
             position: absolute;
             right: 14mm;
             color: #555;
             font-size: 9pt;
             line-height: 1;
           }
-          body.has-page-count .print-page-count { display: block; }
           ${extraStyle}
         </style>
       </head>
@@ -381,20 +387,27 @@ function printDocument(title, bodyHtml, extraStyle = "") {
             const pageHeightMm = 297;
             const pageHeightPx = pageHeightMm / 25.4 * 96;
             const updatePageCount = () => {
-              document.querySelectorAll(".print-page-count").forEach((counter) => counter.remove());
+              document.querySelectorAll(".print-pages").forEach((layer) => layer.remove());
               document.body.classList.remove("has-page-count");
-              let totalPages = Math.max(1, Math.ceil(document.documentElement.scrollHeight / pageHeightPx));
+              // The pages come from the document's own height. documentElement.scrollHeight is never less
+              // than the window's, so in a tall window a one-page document counted as two and printed a
+              // second, empty page. A small allowance keeps rounding from adding a page too.
+              const totalPages = Math.max(1, Math.ceil((document.body.getBoundingClientRect().height - 2) / pageHeightPx));
               document.body.classList.toggle("has-page-count", totalPages > 1);
               if (totalPages <= 1) return;
-              totalPages = Math.max(1, Math.ceil(document.documentElement.scrollHeight / pageHeightPx));
+              // The counters sit in a layer exactly as tall as the pages, so they can't add one.
+              const layer = document.createElement("div");
+              layer.className = "print-pages";
+              layer.setAttribute("aria-hidden", "true");
+              layer.style.height = \`\${totalPages * pageHeightMm}mm\`;
               for (let page = 1; page <= totalPages; page += 1) {
                 const counter = document.createElement("div");
                 counter.className = "print-page-count";
-                counter.setAttribute("aria-hidden", "true");
                 counter.textContent = \`\${page} / \${totalPages}\`;
                 counter.style.top = \`calc(\${page * pageHeightMm}mm - 10mm)\`;
-                document.body.appendChild(counter);
+                layer.appendChild(counter);
               }
+              document.body.appendChild(layer);
             };
             window.addEventListener("load", updatePageCount);
             window.addEventListener("beforeprint", updatePageCount);
@@ -539,12 +552,12 @@ function addMissingTemplates(library, sourceText) {
 export default function DocumentsView({
   documents,
   documentTab,
-  mobileViewMode,
   onDocumentTabChange,
   onDocumentsChange,
   onThemeChange,
   theme,
 }) {
+  const { text } = useLanguage();
   const fallbackLibrary = useMemo(() => createDocumentLibrary(defaultCandidateText), []);
   const library = useMemo(
     () => isDocumentLibrary(documents) ? addMissingTemplates(documents, defaultCandidateText) : fallbackLibrary,
@@ -552,8 +565,7 @@ export default function DocumentsView({
   );
   const [renamingVersionId, setRenamingVersionId] = useState(null);
   const [versionNameDraft, setVersionNameDraft] = useState("");
-  const mobileEditorClass = mobileViewMode === "edit" ? "" : "max-md:hidden";
-  const mobilePreviewClass = mobileViewMode === "preview" ? "" : "max-md:hidden";
+  const [viewMode, setViewMode] = useState("edit");
   const activeVersion = (type) => {
     const versions = library[type];
     return versions.find((version) => version.id === library.active?.[type]) || versions[0];
@@ -705,70 +717,99 @@ export default function DocumentsView({
     });
   };
 
+  const { label, icon: DocumentIcon } = documentTypes[documentTab];
+  const version = activeVersion(documentTab);
+  const preview = {
+    cv: { html: cvHtml, contentClassName: "cv-preview stanford-cv" },
+    rirekisho: { html: rirekishoHtml, contentClassName: "rirekisho-preview" },
+    shokumu: { html: shokumuHtml, contentClassName: "cv-preview shokumu-preview" },
+  }[documentTab];
+
+  const exportPdf = () => {
+    if (documentTab === "cv") {
+      printDocument(label, '<article class="stanford-cv">' + cvHtml + "</article>", stanfordCvPrintStyle);
+      return;
+    }
+    printDocument(label, preview.html);
+  };
+
   return (
-    <section className="mx-auto grid min-w-0 max-w-[1800px] gap-5 overflow-hidden px-[clamp(12px,2vw,28px)] py-7 text-[#17201d] dark:text-[#edf3ef] max-md:px-0 max-md:py-0">
-      <section className="min-w-0 max-w-full overflow-hidden rounded-lg border border-[#d8d7d0] bg-white p-4 dark:border-[#303b35] dark:bg-[#18201c] max-md:rounded-none max-md:border-x-0 max-md:border-t-0 max-md:p-3">
-        <div className="flex items-start gap-3 max-md:hidden">
-          <div className="min-w-0 flex-1">
-            <DocumentNavigation activeTab={documentTab} onChange={onDocumentTabChange} />
-          </div>
-          <ThemeToggle theme={theme} onChange={onThemeChange} />
+    <div className="app-shell">
+      <div className="workspace-brand">
+        <span className="brand-mark" aria-hidden="true">職</span>
+        <span>Shokureki</span>
+      </div>
+      <Header onThemeChange={onThemeChange} theme={theme} />
+      <aside className="workspace-sidebar">
+        <div className="sidebar-documents">
+          <span className="sidebar-label">{text.documents}</span>
+          <DocumentNavigation activeTab={documentTab} onChange={onDocumentTabChange} />
         </div>
+        <p className="workspace-storage"><HardDrive size={16} aria-hidden="true" /> {text.storedLocally}</p>
+      </aside>
 
-        <VersionTabs
-          activeId={activeVersion(documentTab).id}
-          documentType={documentTab}
-          nameDraft={versionNameDraft}
-          onAdd={() => addVersion(documentTab)}
-          onCancelRename={() => setRenamingVersionId(null)}
-          onClose={(id) => closeVersion(documentTab, id)}
-          onFinishRename={(id) => finishRenamingVersion(documentTab, id)}
-          onNameDraftChange={setVersionNameDraft}
-          onSelect={(id) => selectVersion(documentTab, id)}
-          onStartRename={startRenamingVersion}
-          renamingId={renamingVersionId}
-          versions={library[documentTab]}
-        />
+      <main className="workspace-main">
+        <div className="workspace-body">
+          <VersionTabs
+            activeId={version.id}
+            documentType={documentTab}
+            nameDraft={versionNameDraft}
+            onAdd={() => addVersion(documentTab)}
+            onCancelRename={() => setRenamingVersionId(null)}
+            onClose={(id) => closeVersion(documentTab, id)}
+            onFinishRename={(id) => finishRenamingVersion(documentTab, id)}
+            onNameDraftChange={setVersionNameDraft}
+            onSelect={(id) => selectVersion(documentTab, id)}
+            onStartRename={startRenamingVersion}
+            renamingId={renamingVersionId}
+            versions={library[documentTab]}
+          />
 
-        {documentTab === "cv" ? (
-          <CvDocument
-            html={cvHtml}
-            mobileEditorClass={mobileEditorClass}
-            mobilePreviewClass={mobilePreviewClass}
-            onChange={(changes) => updateVersion("cv", changes)}
-            onPrint={() => printDocument("CV", "<article class=\"stanford-cv\">" + cvHtml + "</article>", stanfordCvPrintStyle)}
-            version={cvVersion}
-          />
-        ) : documentTab === "rirekisho" ? (
-          <RirekishoDocument
-            data={rirekisho}
-            html={rirekishoHtml}
-            mobileEditorClass={mobileEditorClass}
-            mobilePreviewClass={mobilePreviewClass}
-            onFieldChange={updateRirekisho}
-            onPhotoChange={updateRirekishoPhoto}
-            onPrint={() => printDocument("履歴書", rirekishoHtml)}
-            onTitleChange={(title) => updateVersion("rirekisho", { title })}
-            version={rirekishoVersion}
-          />
-        ) : (
-          <ShokumuDocument
-            data={shokumu}
-            experiences={shokumuExperiences}
-            html={shokumuHtml}
-            mobileEditorClass={mobileEditorClass}
-            mobilePreviewClass={mobilePreviewClass}
-            onAddExperience={addShokumuExperience}
-            onFieldChange={updateShokumu}
-            onPrint={() => printDocument("職務経歴書", shokumuHtml)}
-            onRemoveExperience={removeShokumuExperience}
-            onTitleChange={(title) => updateVersion("shokumu", { title })}
-            onUpdateExperience={updateShokumuExperience}
-            version={shokumuVersion}
-          />
-        )}
-      </section>
-      <DocumentNavigation activeTab={documentTab} mobile onChange={onDocumentTabChange} />
-    </section>
+          <div className="view-toggle" role="group" aria-label={text.documentView}>
+            <button type="button" aria-pressed={viewMode === "edit"} onClick={() => setViewMode("edit")}>
+              <PencilLine size={15} aria-hidden="true" /> {text.edit}
+            </button>
+            <button type="button" aria-pressed={viewMode === "preview"} onClick={() => setViewMode("preview")}>
+              <Eye size={16} aria-hidden="true" /> {text.preview}
+            </button>
+          </div>
+
+          <div className="document-panes" data-view={viewMode}>
+            <section className="editor-pane" aria-label={text.documentEditor}>
+              <DocumentEditorHeader
+                Icon={DocumentIcon}
+                isTemplate={version.isTemplate}
+                onTitleChange={(title) => updateVersion(documentTab, { title })}
+                title={version.isTemplate ? text.template : version.title}
+              />
+              {documentTab === "cv" ? (
+                <CvDocument onChange={(changes) => updateVersion("cv", changes)} version={cvVersion} />
+              ) : documentTab === "rirekisho" ? (
+                <RirekishoDocument
+                  data={rirekisho}
+                  onFieldChange={updateRirekisho}
+                  onPhotoChange={updateRirekishoPhoto}
+                />
+              ) : (
+                <ShokumuDocument
+                  data={shokumu}
+                  experiences={shokumuExperiences}
+                  onAddExperience={addShokumuExperience}
+                  onFieldChange={updateShokumu}
+                  onRemoveExperience={removeShokumuExperience}
+                  onUpdateExperience={updateShokumuExperience}
+                />
+              )}
+            </section>
+            <A4Preview
+              key={version.id}
+              documentLanguage={documentTab === "cv" ? "en" : "ja"}
+              onExport={exportPdf}
+              {...preview}
+            />
+          </div>
+        </div>
+      </main>
+    </div>
   );
 }
